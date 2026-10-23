@@ -18,6 +18,7 @@ VM2 (10.81.6.179) ──┼──▶ Prometheus ──▶ Grafana
 | Инструмент | Роль | Порт |
 | --- | --- | --- |
 | node-exporter | агент: собирает метрики хоста (CPU, RAM, диск) | 9100 |
+| blackbox-exporter | агент: проверяет доступность сервисов по HTTP (probe) | 9115 |
 | Prometheus | хранилище: опрашивает агентов, хранит историю, считает правила | 9090 |
 | Grafana | витрина: рисует графики из Prometheus | 3000 |
 | Alertmanager | доставщик: отправляет алерты в Telegram | 9093 |
@@ -29,11 +30,12 @@ VM2 (10.81.6.179) ──┼──▶ Prometheus ──▶ Grafana
 
 | Файл | Кто читает | Зачем |
 | --- | --- | --- |
-| `docker-compose.yml` | podman-compose | сервисы главной машины: node-exporter, Prometheus, Grafana, Alertmanager |
-| `docker-monitoring.yml` | podman-compose на VM | только node-exporter для удалённых машин (передаётся через Ansible) |
+| `docker-compose.yml` | podman-compose | сервисы главной машины: node-exporter, blackbox, Prometheus, Grafana, Alertmanager |
 | `prometheus.yml` | Prometheus | как часто опрашивать, какие targets, куда слать алерты |
 | `alertmanager.yml` | Alertmanager | **куда** слать уведомления (Telegram: токен + chat_id) |
 | `alert.rules.yml` | Prometheus | **что** считать проблемой (условия срабатывания алертов) |
+| `blackbox.yml` | blackbox-exporter | **чем** проверять: модуль `http_2xx` (GET, ожидаем 200) |
+| `../ansible/roles/node-exporter/files/docker-compose.yml` | podman-compose на VM | только node-exporter для удалённых машин (передаётся через Ansible) |
 | `.env.example` | человек | образец переменных, **без реальных секретов** |
 
 ## Разделение ответственности (главное, что путают)
@@ -55,6 +57,7 @@ alertmanager.yml    — КУДА слать (telegram_configs)
 3. Prometheus складывает значения в свою базу (TSDB) — появляется история
 4. Prometheus вычисляет правила из alert.rules.yml:
       up == 0 дольше 1 минуты  →  алерт InstanceDown (severity: critical)
+      probe_success == 0 дольше 2 минут  →  алерт ServiceDown (blackbox)
 5. Алерт уходит в Alertmanager (адрес указан в prometheus.yml → alerting)
 6. Alertmanager группирует и шлёт в Telegram (адрес/токен — в alertmanager.yml)
 7. Grafana рисует историю из Prometheus
@@ -68,7 +71,7 @@ infra/ansible/roles/node-exporter/        ← роль
 infra/ansible/roles/node-exporter/files/docker-compose.yml
 ```
 
-Роль копирует `docker-monitoring.yml` на VM как `/opt/node-exporter/docker-compose.yml`
+Роль копирует `roles/node-exporter/files/docker-compose.yml` на VM как `/opt/node-exporter/docker-compose.yml`
 и запускает. Группа `[monitoring]` в inventory = vm1 + vm2.
 
 ## Проверка

@@ -1,0 +1,7 @@
+modules:
+  http_2xx: #Имя модуля
+    prober: http # Чем проверять
+    timeout: 10s  #Таймер
+    http: #Настройки HTTP проверки
+      valid_status_codes: [200]  #Ожидаемый код
+      method: GET # Метод http

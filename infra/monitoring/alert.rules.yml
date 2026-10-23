@@ -8,6 +8,15 @@ groups:
           severity: critical # Критическая, лучше не ждать
         annotations:  # Текст сообщения {{ $labels.instance }} подставит имя
           summary: "Хост {{ $labels.instance }} - ПОМЕР"
+      - alert: ServiceDown # Имя правила как будет называться
+        expr: probe_success == 0 #Используем для BlackBox что бы ходил на сайт а не работа хоста
+        for: 2m     # Ждать 2 минуты перед алертом
+        labels: #Метки - по ним AlertManager группирует и маршрутизирует
+          severity: critical # Критическая, лучше не ждать
+        annotations: # Текст сообщения {{ $labels.instance }} подставит имя
+          summary: "Сервис {{ $labels.instance }} - ПОМЕР"
+
+
 
   - name: resources
     rules:
@@ -20,12 +29,13 @@ groups:
           summary: "Высокая нагрузка CPU: Выше 85%!"
 
       - alert: LowMemory
-        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes > 0.85
+        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / 
+                node_memory_MemTotal_bytes > 0.85
         for: 5m  # Ждать 5 минут перед алертом
         labels:
           severity: critical # Критическая, лучше не ждать
         annotations:
-          summary: "МАЛО Оперативной памяти! Занято > 90%:"
+          summary: "МАЛО Оперативной памяти! Занято > 85%:"
 
       - alert: Disk
         expr: (1 - node_filesystem_free_bytes{mountpoint="/"} /

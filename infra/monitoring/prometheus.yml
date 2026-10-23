@@ -11,17 +11,79 @@ rule_files:
 global:
     scrape_interval: 15s #Как часто проверять метрики
 scrape_configs:
-  - job_name: node-exporter
+  - job_name: main machine
     static_configs:
       - targets:
-        - node-exporter:9100
-        - prometheus:9090
-  - job_name: node-exporter notebook
+        - node-exporter:9100 #Так как наша машина, пишем название сервиса и порт
+        - prometheus:9090    #Так как наша машина, пишем название сервиса и порт
+  - job_name: notebook
     static_configs:
       - targets:
-        - 10.81.6.252:9100
-  - job_name: node-exporter myvm
+        - 10.81.6.252:9100  #Пишем айпи машины и порт на котором крутится node-export
+  - job_name:  myvm
     static_configs:
       - targets:
         - 10.81.6.179:9100
+  - job_name: myvm site_of_sales
+    metrics_path: /probe #Пишем вручную путь так как по умолчанию он отличается и используется для node-export
+    params:
+      module: [http_2xx] #имя модуля записанного в blackbox
+    static_configs:
+      - targets:
+          - http://10.81.6.179:1234
+          - http://10.81.6.179:8000/health
+    relabel_configs: # Если переменная в [] от нее берут значение, в противоположном случае она перезаписывается
+      - source_labels: [__address__] # Куда идти (http://10.81.6.179:1234) ОТКУДА БЕРЕТ ДАННЫЕ
+        target_label:  __param_target # КУДА СТАВИТ теперь он тоже  http://10.81.6.179:1234
+      - source_labels: [__param_target] # http://10.81.6.179:1234 записываем в  instance
+        target_label: instance # теперь он тоже  http://10.81.6.179:1234
+      - target_label: __address__  #  перезаписываем  http://10.81.6.179:1234 на blackbox:9115
+        replacement:  blackbox:9115 # Значение берем отсюда из за  replacement
+  - job_name: myvm file_gallery
+    metrics_path: /probe
+    params:
+      module: [http_2xx] #имя модуля записанного в blackbox
+    static_configs:
+      - targets:
+          - http://10.81.6.179:8080
+          - http://10.81.6.179:4000/health
+    relabel_configs: # Если переменная в [] от нее берут значение, в противоположном случае она перезаписывается
+      - source_labels: [__address__] # Куда идти (http://10.81.6.179:1234) ОТКУДА БЕРЕТ ДАННЫЕ
+        target_label:  __param_target # КУДА СТАВИТ теперь он тоже  http://10.81.6.179:1234
+      - source_labels: [__param_target] # http://10.81.6.179:1234 записываем в  instance
+        target_label: instance # теперь он тоже  http://10.81.6.179:1234
+      - target_label: __address__  #  перезаписываем  http://10.81.6.179:1234 на blackbox:9115
+        replacement:  blackbox:9115 # Значение берем отсюда из за  replacement
+  - job_name: notebook wordbook
+    metrics_path: /probe
+    params:
+      module: [http_2xx] #имя модуля записанного в blackbox
+    static_configs:
+      - targets:
+          - http://10.81.6.252:80
+    relabel_configs: # Если переменная в [] от нее берут значение, в противоположном случае она перезаписывается
+      - source_labels: [__address__] # Куда идти (http://10.81.6.179:1234) ОТКУДА БЕРЕТ ДАННЫЕ
+        target_label:  __param_target # КУДА СТАВИТ теперь он тоже  http://10.81.6.179:1234
+      - source_labels: [__param_target] # http://10.81.6.179:1234 записываем в  instance
+        target_label: instance # теперь он тоже  http://10.81.6.179:1234
+      - target_label: __address__  #  перезаписываем  http://10.81.6.179:1234 на blackbox:9115
+        replacement:  blackbox:9115 # Значение берем отсюда из за  replacement
+  - job_name: notebook chat_messenger
+    metrics_path: /probe
+    params:
+      module: [http_2xx] #имя модуля записанного в blackbox
+    static_configs:
+      - targets:
+          - http://10.81.6.252:7890
+          - http://10.81.6.252:4000/health
+    relabel_configs: # Если переменная в [] от нее берут значение, в противоположном случае она перезаписывается
+      - source_labels: [__address__] # Куда идти (http://10.81.6.179:1234) ОТКУДА БЕРЕТ ДАННЫЕ
+        target_label:  __param_target # КУДА СТАВИТ теперь он тоже  http://10.81.6.179:1234
+      - source_labels: [__param_target] # http://10.81.6.179:1234 записываем в  instance
+        target_label: instance # теперь он тоже  http://10.81.6.179:1234
+      - target_label: __address__  #  перезаписываем  http://10.81.6.179:1234 на blackbox:9115
+        replacement:  blackbox:9115 # Значение берем отсюда из за  replacement
 
+      # Итоги: __address__     = blackbox:9115              ← куда подключиться
+      # Итоги: __param_target  = http://10.81.6.179:1234    ← что проверять (?target=)
+      # Итоги: instance        = http://10.81.6.179:1234    ← как назвать в метриках

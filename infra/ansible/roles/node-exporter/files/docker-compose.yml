@@ -1,0 +1,13 @@
+services:
+  node-exporter:
+    image: docker.io/prom/node-exporter:latest
+    ports:
+      - 9100:9100
+    restart: always
+    command: --path.rootfs=/rootfs
+    volumes:
+      - /proc:/proc
+      - /sys:/sys
+      - /:/rootfs
+    security_opt:
+      - label=disable
