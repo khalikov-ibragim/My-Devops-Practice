@@ -60,7 +60,7 @@ scrape_configs:
       module: [http_2xx] #имя модуля записанного в blackbox
     static_configs:
       - targets:
-          - http://10.81.6.252:80
+          - http://10.81.6.252:8080
     relabel_configs: # Если переменная в [] от нее берут значение, в противоположном случае она перезаписывается
       - source_labels: [__address__] # Куда идти (http://10.81.6.179:1234) ОТКУДА БЕРЕТ ДАННЫЕ
         target_label:  __param_target # КУДА СТАВИТ теперь он тоже  http://10.81.6.179:1234

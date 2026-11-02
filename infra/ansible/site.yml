@@ -1,0 +1,63 @@
+- hosts: workers
+  become: yes
+  tasks:
+    - name: Установить пакет
+      dnf: #Что за пакетный менеджер. Данная команда является модулем = Готовой командой Ansible
+        name:
+          - nginx # Описание задачи текстом
+          - curl
+          - docker
+          - docker-compose
+          - podman
+          - podman-compose
+          - git
+          - htop
+          - python3
+        state: present #операция Установка
+    - name: Установить уникальный hostname
+      hostname:
+        name: "{{ inventory_hostname}}"
+    - name: Создать каталог для конфига k3s
+      file:
+        src: /usr/local/bin/kubectl
+        dest: /usr/bin/kubectl
+        state: link
+        force: yes
+      become: yes
+    - name: Получения токена с мастер-ноды
+      slurp: #Читает, возвращает base64
+        src: /var/lib/rancher/k3s/server/node-token
+      delegate_to: localhost #Чтоб читал на локальном устройстве (Мастер)
+      become: yes
+      run_once: true #Достаточно прочитать 1 раз
+      register: k3s_token_raw #сохраняем результат в переменной
+    - name: Сохранить токен на воркере
+      copy:
+        content: "{{ k3s_token_raw.content | b64decode | trim }}\n" #Декодируем base64, обрезаем пробелы и переносы и добавляем /n(конец строки)
+        dest: /etc/rancher/k3s/node-token #Куда класть токен на воркере
+        owner: root
+        group: root
+        mode: '0600'
+    - name: Создать config.yaml
+      copy:
+          dest: "/etc/rancher/k3s/config.yaml"
+          owner: root
+          group: root
+          mode: '0644'
+          content: |
+            server: "https://10.81.6.183:6443"  
+            token-file: "/etc/rancher/k3s/node-token"
+    - name: Копируем установочный скрипт k3s
+      copy:
+        src: /home/ibragim/k3s-install.sh
+        dest: /tmp/k3s-install.sh
+        mode: '0755'
+    - name: Установить k3s
+      shell:
+        cmd: INSTALL_K3S_EXEC=agent sh /tmp/k3s-install.sh
+      environment:
+        INSTALL_K3S_EXEC: "agent" #Режим установки воркера а не мастера
+- name: Деплой приложений
+  import_playbook: deploy.yml
+- name: Мониторинг приложений
+  import_playbook: monitoring.yml
