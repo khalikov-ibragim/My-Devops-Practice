@@ -11,7 +11,9 @@
   - `monitoring.yml` — включение `podman-restart.service` и роль `node-exporter`;
   - `roles/node-exporter/` — копирование compose-файла, запуск через `podman-compose`, проверка через `uri`.
 - **`infra/monitoring/`** — стек наблюдаемости: Prometheus, Grafana, Alertmanager, node-exporter, Blackbox Exporter. Алерты на доступность хостов и HTTP-эндпоинтов, CPU/RAM/диск/температуру; доставка в Telegram. В `NOTES.md` — разбор реального инцидента с `podman-restart.service` и `Exited (-1)`.
-- **`tools/`** — bash-утилиты: `backup.sh` (создание архивов с ротацией) и `Nginx_Logs.sh` (анализ логов Nginx).
+- **`tools/`** — bash-утилиты:
+  - `backup.sh <source_dir> [backup_root]` — архив каталога с ротацией; по умолчанию хранятся 3 последние копии в `/var/my_backups`;
+  - `Nginx_Logs.sh [pattern]` — без аргументов показывает топ-5 значений поля лога (по умолчанию IP), с аргументом — ищет подстроку. Путь задаётся через `NGINX_LOG`, номер поля — через `NGINX_FIELD`.
 
 ## Структура
 

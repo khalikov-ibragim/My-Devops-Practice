@@ -11,7 +11,9 @@ A learning repository for infrastructure, automation and utilities. Applications
   - `monitoring.yml` — enables `podman-restart.service` and applies the `node-exporter` role;
   - `roles/node-exporter/` — copies the compose file, starts it with `podman-compose`, verifies it with the `uri` module.
 - **`infra/monitoring/`** — observability stack: Prometheus, Grafana, Alertmanager, node-exporter and Blackbox Exporter. Alerts for host/endpoint availability, CPU, RAM, disk and temperature, delivered to Telegram. `NOTES.md` documents a real `podman-restart.service` / `Exited (-1)` incident.
-- **`tools/`** — bash utilities: `backup.sh` (archives with rotation) and `Nginx_Logs.sh` (Nginx log analysis).
+- **`tools/`** — bash utilities:
+  - `backup.sh <source_dir> [backup_root]` — archives a directory with rotation; by default the 3 newest copies are kept in `/var/my_backups`;
+  - `Nginx_Logs.sh [pattern]` — without arguments it shows the top-5 values of a log field (IP by default); with an argument it searches for a substring. Set the log path with `NGINX_LOG` and the field number with `NGINX_FIELD`.
 
 ## Structure
 
