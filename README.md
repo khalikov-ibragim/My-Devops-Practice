@@ -1,42 +1,82 @@
-# DevOps Practice
+# DevOps Practice — инфраструктура и автоматизация
 
-DevOps learning repository: infrastructure configs, automation scripts, and tooling examples.
+[English version](./README.en.md)
 
-Applications have been moved to separate repositories for cleaner CI/CD and independent deployment.
+Учебный репозиторий с инфраструктурой, автоматизацией и утилитами. Приложения вынесены в отдельные репозитории: у каждого свой CI/CD и независимый деплой.
 
-## Structure
+## Что здесь есть
 
-```
+- **`infra/ansible/`** — плейбуки и роли:
+  - `site.yml` — установка пакетов, hostname, получение токена k3s с мастера и установка агента на воркерах;
+  - `monitoring.yml` — включение `podman-restart.service` и роль `node-exporter`;
+  - `roles/node-exporter/` — копирование compose-файла, запуск через `podman-compose`, проверка через `uri`.
+- **`infra/monitoring/`** — стек наблюдаемости: Prometheus, Grafana, Alertmanager, node-exporter, Blackbox Exporter. Алерты на доступность хостов и HTTP-эндпоинтов, CPU/RAM/диск/температуру; доставка в Telegram. В `NOTES.md` — разбор реального инцидента с `podman-restart.service` и `Exited (-1)`.
+- **`tools/`** — bash-утилиты: `backup.sh` (создание архивов с ротацией) и `Nginx_Logs.sh` (анализ логов Nginx).
+
+## Структура
+
+```text
 My-Devops-Practice/
-├── infra/       infrastructure configs (Docker, Compose, Ansible)
-└── tools/       bash scripts for administration
+├── infra/
+│   ├── ansible/
+│   │   ├── inventory.ini
+│   │   ├── site.yml
+│   │   ├── monitoring.yml
+│   │   └── roles/node-exporter/{tasks,vars,files}/
+│   ├── monitoring/
+│   │   ├── docker-compose.yml
+│   │   ├── prometheus.yml
+│   │   ├── alert.rules.yml
+│   │   ├── alertmanager.yml
+│   │   ├── blackbox.yml
+│   │   ├── render-alertmanager.sh
+│   │   ├── .env.example
+│   │   └── NOTES.md
+│   ├── docker/            # пока .gitkeep
+│   └── docker-compose/    # пока .gitkeep
+└── tools/
+    ├── backup.sh
+    └── Nginx_Logs.sh
 ```
 
-## Related Projects
+> Каталоги `infra/docker/` и `infra/docker-compose/` пока являются заглушками. Готовые Dockerfile и Compose-файлы лежат в проектах ниже.
 
-Each application lives in its own repository:
+## Связанные проекты
 
-| Repository | Stack | Description |
-|-----------|-------|-------------|
-| [wordbook](https://github.com/khalikov-ibragim/wordbook) | Node.js, PostgreSQL, LibreTranslate, Cloudflare | PWA dictionary (EN↔RU) with offline support |
-| [site_the_sales](https://github.com/khalikov-ibragim/site_the_sales) | FastAPI, PostgreSQL, Nginx | E-commerce store |
-| [chat-messenger](https://github.com/khalikov-ibragim/chat-messenger) | Socket.IO, Redis, PostgreSQL | Real-time chat |
-| [file-gallery](https://github.com/khalikov-ibragim/file-gallery) | MinIO S3, PostgreSQL | File storage gallery |
-| [api-parser](https://github.com/khalikov-ibragim/api-parser) | Python, requests | API to CSV parser |
+| Репозиторий | Стек | Что делает |
+|---|---|---|
+| [wordbook](https://github.com/khalikov-ibragim/wordbook) | Node.js, PostgreSQL, LibreTranslate, Cloudflare Tunnel | PWA-словарь EN↔RU с офлайн-режимом, Helm-чарт |
+| [site_the_sales](https://github.com/khalikov-ibragim/site_the_sales) | FastAPI, PostgreSQL, Nginx | Магазин, k3s-манифесты, миграции через Kubernetes Job |
+| [chat-messenger](https://github.com/khalikov-ibragim/chat-messenger) | Socket.IO, Redis, PostgreSQL | Чат в реальном времени с WebSocket-тестами |
+| [file-gallery](https://github.com/khalikov-ibragim/file-gallery) | MinIO S3, PostgreSQL, Helm | Галерея файлов с S3-хранилищем |
+| [api-parser](https://github.com/khalikov-ibragim/api-parser) | Python, requests | Выгрузка данных публичного API в CSV |
 
-## Infrastructure (infra/)
+У всех четырёх приложений общий пайплайн: `push → lint → build → integration tests → push image → deploy`.
 
-- `docker/` — Dockerfile examples
-- `docker-compose/` — Compose file examples
-- `ansible/` — playbooks (growing)
+## Быстрые проверки
 
-## Scripts (tools/)
+```bash
+# Доступность узлов и сервисов
+ansible -i infra/ansible/inventory.ini all -m ping -K
+kubectl get nodes -o wide
 
-- `backup.sh` — simple backup script with rotation
-- `Nginx_Logs.sh` — nginx log analysis
+# Мониторинг
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:9090/-/healthy
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/api/health
+ss -tlnp | grep -E ':(3000|9090|9093|9100|9115)\b'
+```
 
-## Roadmap
+Подробности запуска и типичные проблемы — в [`infra/monitoring/NOTES.md`](./infra/monitoring/NOTES.md) и [`infra/monitoring/README.md`](./infra/monitoring/README.md).
 
-- [ ] CI/CD (GitHub Actions): image build on push, deployment
-- [ ] Fill `infra/ansible` with first playbooks
-- [ ] Monitoring (Prometheus + Grafana)
+## Статус
+
+- [x] CI/CD с линтерами, тестами и деплоем — в репозиториях приложений
+- [x] Ansible-плейбуки и роль `node-exporter`
+- [x] Мониторинг: Prometheus + Grafana + Alertmanager + Blackbox, алерты в Telegram
+- [ ] Terraform: `terraform-practice/main.tf` пока пустой; план — первый VPS в Yandex Cloud (`init/plan/apply/destroy`)
+- [ ] Гигиена секретов и откаты в CI — в работе
+
+## Примечания
+
+- Секреты, kubeconfig и `.env` в репозиторий не коммитятся.
+- Адреса хостов в `prometheus.yml` статические — это учебный стенд, не service discovery.
